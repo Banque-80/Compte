@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Espace Client - Ma Banque</title>
+    <!-- Chargement de Tailwind CSS pour un style moderne et responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 250px;
+            background-color: #d1d1d1;
+            padding: 1rem;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+            position: fixed; /* Rendu fixe pour le mobile */
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            transform: translateX(-100%); /* Masqué par défaut sur mobile */
+            transition: transform 0.3s ease-in-out;
+            z-index: 50;
+        }
+        .sidebar.open {
+            transform: translateX(0); /* Visible quand le menu est ouvert */
+        }
+        
+        /* Affichage de la sidebar par défaut sur les grands écrans */
+        @media (min-width: 768px) {
+            .sidebar {
+                transform: translateX(0);
+                position: sticky;
+            }
+            body {
+                padding-left: 250px; /* Espace pour la sidebar */
+            }
+        }
+        
+        .sidebar-item {
+            display: block;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.5rem;
+            color: #4a4a4a;
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+            cursor: pointer;
+        }
+        .sidebar-item.active {
+            background-color: #7b9e61;
+            color: white;
+            font-weight: 700;
+        }
+        .sidebar-item:hover:not(.active) {
+            background-color: #c4c4c4;
+        }
+        .header-top {
+            background-color: #032d60;
+            color: white;
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap; /* Permet aux éléments de passer à la ligne sur mobile */
+        }
+        .header-top-link {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .header-top-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .content-area {
+            background-color: #ffffff;
+            padding: 2rem;
+            margin: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .table-striped-custom tbody tr:nth-of-type(odd) {
+            background-color: #f7f7f7;
+        }
+        /* Style pour la modale */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fff;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 0.75rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+            background-color: #f9fafb;
+            margin-bottom: 1rem;
+            box-sizing: border-box;
+        }
+        .partner-logo-container {
+            border: 2px solid #1a5c37;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            width: calc(33.333% - 1rem); /* Pour 3 colonnes sur desktop */
+            min-width: 150px;
+        }
+
+        @media (max-width: 768px) {
+            .partner-logo-container {
+                width: calc(50% - 1rem); /* Pour 2 colonnes sur tablette */
+            }
+            .sidebar {
+                /* Sur les écrans plus petits, le corps n'a pas besoin de marge */
+                padding-left: 0;
+            }
+            .header-top {
+                /* Ajustement de l'espacement pour les petits écrans */
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .header-top > div {
+                margin-bottom: 0.5rem;
+            }
+            .header-top-link {
+                display: none; /* Masquer les liens secondaires dans l'en-tête sur mobile */
+            }
+            .header-links-desktop {
+                display: none;
+            }
+            .hamburger-menu {
+                display: block;
+            }
+            .menu-container {
+                display: block;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .partner-logo-container {
+                width: 100%; /* Pour 1 colonne sur mobile */
+            }
+        }
+        
+        .partner-logo {
+            max-height: 80px;
+            width: auto;
+            object-fit: contain;
+        }
+        .partner-name {
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #4a4a4a;
+        }
+        .hamburger-menu {
+            display: none;
+            cursor: pointer;
+        }
+        .hamburger-menu .bar {
+            width: 25px;
+            height: 3px;
+            background-color: white;
+            margin: 5px 0;
+            transition: 0.4s;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 40;
+            display: none;
+        }
+        .menu-container {
+            /* Conteneur pour le menu latéral sur mobile */
+            display: none;
+        }
+    </style>
+</head>
+<body onload="initDashboard()">
+
+    <!-- Menu Hamburger pour mobile -->
+    <div class="fixed top-4 left-4 z-50 md:hidden hamburger-menu" onclick="toggleSidebar()">
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+    </div>
+    
+    <!-- Overlay pour le mode mobile -->
+    <div class="overlay" onclick="toggleSidebar()"></div>
+
+    <!-- Barre latérale de navigation -->
+    <div class="sidebar" id="sidebar">
+        <!-- Logo et nom de la banque -->
+        <div class="flex items-center space-x-2 mb-8">
+            <img src="https://placehold.co/40x40/1a5c37/ffffff?text=CA" alt="Logo de la banque" class="w-10 h-10">
+            <span class="text-xl font-bold text-[#1a5c37]">Île de France</span>
+        </div>
+        
+        <!-- Menu principal -->
+        <h3 class="text-gray-500 text-sm font-semibold mb-2">Comptes et services</h3>
+        <a id="nav-synthese" class="sidebar-item active">Synthèse comptes</a>
+        <a id="nav-comptes" class="sidebar-item">Mes Comptes</a>
+        <a id="nav-credits" class="sidebar-item">Mes Crédits</a>
+        <a id="nav-epargne" class="sidebar-item">Mon Epargne</a>
+        <a id="nav-assurances" class="sidebar-item">Mes Assurances</a>
+        <a id="nav-situation" class="sidebar-item">Situation globale</a>
+
+        <h3 class="text-gray-500 text-sm font-semibold mb-2 mt-4">Services</h3>
+        <a id="nav-virements" class="sidebar-item">Virements</a>
+        <a id="nav-tresorerie" class="sidebar-item">Trésorerie</a>
+
+        <h3 class="text-gray-500 text-sm font-semibold mb-2 mt-4">E-Services</h3>
+        <a id="nav-e-releves" class="sidebar-item">E-relevés</a>
+        <a id="nav-souscription" class="sidebar-item">Souscription 100% en ligne</a>
+
+        <h3 class="text-gray-500 text-sm font-semibold mb-2 mt-4">Outils</h3>
+        <a id="nav-telechargement" class="sidebar-item">Téléchargement</a>
+        <a id="nav-alertes" class="sidebar-item">Alertes</a>
+        <a id="nav-preferences" class="sidebar-item">Vos Préférences</a>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="main-content flex-1 flex flex-col">
+        
+        <!-- En-tête supérieur -->
+        <div class="header-top">
+            <div class="flex items-center space-x-2 text-sm">
+                <span class="font-light">dernière connexion : <span id="last-connection-date"></span></span>
+                <span class="font-bold">Bonjour</span>
+                <span class="font-bold text-yellow-300" id="user-name"></span>
+                <!-- Liens de l'en-tête, masqués sur mobile pour plus d'espace -->
+                <span class="font-light text-sm italic header-top-link hidden md:inline" id="header-coords">Vos Coordonnées</span>
+                <span class="font-light text-sm italic header-top-link hidden md:inline" id="header-agence">Votre Agence</span>
+            </div>
+            <div class="flex items-center space-x-2 mt-2 md:mt-0">
+                <button class="bg-red-500 hover:bg-red-600 text-white font-bold py-1 px-4 rounded" id="btn-logout">Déconnexion</button>
+                <button class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-1 px-4 rounded" id="btn-sos">SOS Urgences</button>
+            </div>
+        </div>
+
+        <!-- Deuxième barre de navigation horizontale -->
+        <div class="bg-[#1a5c37] text-white py-2 px-4 shadow-md flex justify-between items-center hidden md:flex">
+            <div class="flex space-x-4">
+                <span class="font-semibold text-sm">Comptes et services</span>
+                <span class="font-semibold text-sm header-link" id="header-conseil">Espace conseil</span>
+                <span class="font-semibold text-sm header-link" id="header-devis">Devis & Simulations</span>
+                <span class="font-semibold text-sm header-link" id="header-quotidien">Quotidien</span>
+                <span class="font-semibold text-sm header-link" id="header-credits">Crédits</span>
+                <span class="font-semibold text-sm header-link" id="header-epargne">Épargne</span>
+                <span class="font-semibold text-sm header-link" id="header-assurance">Assurance</span>
+            </div>
+            <div class="flex items-center">
+                <span class="text-xs font-light">Vous êtes sur un compte individuel</span>
+            </div>
+        </div>
+
+        <!-- Zone de contenu principal avec les informations du compte -->
+        <div class="flex-1 p-4" id="main-content-area">
+            <!-- Le contenu sera injecté ici par JavaScript -->
+        </div>
+
+        <!-- Section des partenaires en bas de page -->
+        <div class="p-4 bg-gray-100 mt-auto">
+            <h3 class="text-lg font-bold text-center text-[#1a5c37] mb-4">Nos partenaires</h3>
+            <!-- Conteneur pour les partenaires dynamiques -->
+            <div id="partners-container" class="flex justify-center items-center flex-wrap gap-4">
+                <!-- Les partenaires seront ajoutés ici par JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale de message (SOS, etc.) -->
+    <div id="message-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="close-modal">&times;</span>
+            <h2 class="text-xl font-bold mb-4">Message</h2>
+            <p id="modal-text"></p>
+        </div>
+    </div>
+
+    <script>
+        // Données simulées pour le tableau de bord
+        const bankData = {
+            user: {
+                name: "Dermac Bernard",
+                lastConnection: "23/12/2021",
+                address: "24 rue de la Banque, 75001 Paris",
+                phone: "01 23 45 67 89",
+                email: "dermac.bernard@email.com"
+            },
+            agency: {
+                name: "Agence Paris Centre",
+                address: "10 avenue des Champs-Élysées, 75008 Paris",
+                phone: "01 98 76 54 32",
+                openingHours: "Lundi - Vendredi : 9h00 - 17h00"
+            },
+            accounts: [
+                { type: "CCQ", name: "Compte Chèques", number: "123456789", value: 1070000.00, operations: 1070000.00 },
+                { type: "CSL", name: "Compte Sur Livret", number: "123456790", value: 26.10, operations: 26.10 },
+                { type: "LDO", name: "Livret de Développement Durable", number: "123456791", value: 6000.00, operations: 6000.00 },
+                { type: "LIV A", name: "Livret A", number: "123456792", value: 3172.00, operations: 3172.00 }
+            ],
+            credits: [
+                { type: "Prêt Immobilier", number: "987654321", outstanding: 150000.00, remaining: 120, monthly: 1250.00 },
+                { type: "Prêt Personnel", number: "987654322", outstanding: 5000.00, remaining: 12, monthly: 450.00 }
+            ],
+            epargne: [
+                { type: "Assurance Vie", number: "555666777", value: 25000.00, lastUpdate: "10/12/2021" },
+                { type: "Plan Epargne Logement", number: "555666778", value: 12000.00, lastUpdate: "10/12/2021" }
+            ],
+            transactions: [
+                { date: "23/12/2021", description: "Paiement facture téléphone", amount: -59.99 },
+                { date: "15/12/2021", description: "Virement reçu (Salaire)", amount: 2500.00 },
+                { date: "10/12/2021", description: "Achat en ligne (Amazon)", amount: -120.50 },
+                { date: "05/12/2021", description: "Retrait DAB", amount: -100.00 },
+                { date: "01/12/2021", description: "Paiement loyer", amount: -850.00 }
+            ],
+            iban: "FR76 1234 5678 9012 3456 7890 123",
+            bic: "AGRIFRPP823"
+        };
+        
+        // Fonction simulée pour récupérer les partenaires de manière dynamique
+        function fetchPartners() {
+            return [
+                { name: "CACEIS", logo: "https://placehold.co/150x80/d1d1d1/000000?text=CACEIS" },
+                { name: "Crelan", logo: "https://placehold.co/150x80/d1d1d1/000000?text=Crelan" },
+                { name: "KYOCERA", logo: "https://placehold.co/150x80/d1d1d1/000000?text=KYOCERA" },
+                { name: "Fédération Française de Football", logo: "https://placehold.co/150x80/d1d1d1/000000?text=FFF" },
+                { name: "Adidas", logo: "https://placehold.co/150x80/d1d1d1/000000?text=Adidas" },
+            ];
+        }
+
+        // Fonction pour afficher les partenaires
+        function renderPartners() {
+            const partners = fetchPartners();
+            const partnersContainer = document.getElementById('partners-container');
+            partnersContainer.innerHTML = ''; // Nettoyer le conteneur
+
+            partners.forEach(partner => {
+                const partnerHtml = `
+                    <div class="partner-logo-container">
+                        <img src="${partner.logo}" alt="Logo de ${partner.name}" class="partner-logo">
+                        <span class="partner-name">${partner.name}</span>
+                    </div>
+                `;
+                partnersContainer.innerHTML += partnerHtml;
+            });
+        }
+
+        // Fonctions pour le rendu dynamique
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
+        }
+
+        // Rendu de la page de synthèse
+        function renderDashboard() {
+            const contentArea = document.getElementById('main-content-area');
+            const totalBalance = bankData.accounts.find(acc => acc.type === 'CCQ').value;
+            
+            // Contenu HTML pour la synthèse des comptes
+            contentArea.innerHTML = `
+                <div class="content-area">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-[#1a5c37]">Synthèse comptes</h2>
+                        <div class="flex items-center space-x-2 text-sm mt-2 md:mt-0">
+                            <button class="text-gray-600 hover:text-gray-800">Imprimer</button>
+                            <button class="text-gray-600 hover:text-gray-800">Aide</button>
+                        </div>
+                    </div>
+                    
+                    <!-- AFFICHAGE DU SOLDE PRINCIPAL EN HAUT -->
+                    <div class="bg-[#1a5c37] text-white p-6 rounded-xl shadow-xl text-center mb-6">
+                        <p class="text-sm font-light uppercase opacity-80">Solde actuel</p>
+                        <p class="text-4xl sm:text-5xl font-extrabold tracking-wide">
+                            ${formatCurrency(totalBalance)}
+                        </p>
+                    </div>
+
+                    <!-- Section des soldes de comptes -->
+                    <div class="bg-white p-4 rounded-lg shadow mb-6">
+                        <h3 class="text-lg font-semibold text-[#1a5c37] mb-3">Comptes personnels</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead>
+                                    <tr class="bg-gray-100">
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Type de compte</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">N° de compte</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">En valeur</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">En opération</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    ${bankData.accounts.map(acc => `
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">${acc.type}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${acc.number}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${formatCurrency(acc.value)}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${formatCurrency(acc.operations)}</td>
+                                        </tr>
+                                    `).join('')}
+                                    <!-- Exemples d'opérations détaillées -->
+                                    <tr>
+                                        <td class="px-6 py-2 whitespace-nowrap text-red-500 italic text-sm pl-8">Encours cartes Opérations débitées en FEV</td>
+                                        <td></td>
+                                        <td></td>
+                                        <td class="px-6 py-2 whitespace-nowrap text-red-500">- 100,00 €</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-6 py-2 whitespace-nowrap text-red-500 italic text-sm pl-8">Encours cartes Opérations débitées en JAN</td>
+                                        <td></td>
+                                        <td></td>
+                                        <td class="px-6 py-2 whitespace-nowrap text-red-500">- 120,50 €</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-6 py-2 whitespace-nowrap text-red-500 italic text-sm pl-8">Paiement Loyer</td>
+                                        <td></td>
+                                        <td></td>
+                                        <td class="px-6 py-2 whitespace-nowrap text-red-500">- 850,00 €</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Rendu de la page Mes Comptes (identique à la synthèse pour cet exemple)
+        function renderComptes() {
+            renderDashboard();
+        }
+
+        // Rendu de la page des crédits
+        function renderCredits() {
+            const contentArea = document.getElementById('main-content-area');
+            contentArea.innerHTML = `
+                <div class="content-area">
+                    <h2 class="text-xl font-bold text-[#1a5c37] mb-4">Mes Crédits</h2>
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-[#1a5c37] mb-3">Détails des crédits en cours</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead>
+                                    <tr class="bg-gray-100">
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Type de prêt</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Numéro de contrat</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Capital restant dû</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Mensualité</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Échéances restantes</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    ${bankData.credits.map(credit => `
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">${credit.type}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${credit.number}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${formatCurrency(credit.outstanding)}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${formatCurrency(credit.monthly)}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${credit.remaining}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Rendu de la page de l'épargne
+        function renderEpargne() {
+            const contentArea = document.getElementById('main-content-area');
+            contentArea.innerHTML = `
+                <div class="content-area">
+                    <h2 class="text-xl font-bold text-[#1a5c37] mb-4">Mon Epargne</h2>
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-[#1a5c37] mb-3">Détails de l'épargne</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead>
+                                    <tr class="bg-gray-100">
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Type d'épargne</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">N° de contrat</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Valeur actuelle</th>
+                                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Dernière mise à jour</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    ${bankData.epargne.map(item => `
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">${item.type}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${item.number}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${formatCurrency(item.value)}</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-gray-600">${item.lastUpdate}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Rendu de la page Virements
+        function renderVirements() {
+            const contentArea = document.getElementById('main-content-area');
+            contentArea.innerHTML = `
+                <div class="content-area">
+                    <h2 class="text-xl font-bold text-[#1a5c37] mb-4">Effectuer un virement</h2>
+                    <form id="transfer-form">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="source-account" class="block text-sm font-medium text-gray-700">Compte à débiter</label>
+                                <select id="source-account" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-[#1a5c37] focus:border-[#1a5c37] sm:text-sm rounded-md">
+                                    <option>${bankData.accounts.find(acc => acc.type === 'CCQ').name} (${bankData.accounts.find(acc => acc.type === 'CCQ').number})</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="amount" class="block text-sm font-medium text-gray-700">Montant</label>
+                                <input type="number" id="amount" placeholder="0.00" class="mt-1 focus:ring-[#1a5c37] focus:border-[#1a5c37] block w-full sm:text-sm border-gray-300 rounded-md" required>
+                            </div>
+                            <div>
+                                <label for="destination-iban" class="block text-sm font-medium text-gray-700">IBAN du bénéficiaire</label>
+                                <input type="text" id="destination-iban" placeholder="FRxx xxxx xxxx xxxx xxxx xxxx x" class="mt-1 focus:ring-[#1a5c37] focus:border-[#1a5c37] block w-full sm:text-sm border-gray-300 rounded-md" required>
+                            </div>
+                            <div>
+                                <label for="transfer-reason" class="block text-sm font-medium text-gray-700">Motif du virement</label>
+                                <input type="text" id="transfer-reason" placeholder="Loyer, cadeau, etc." class="mt-1 focus:ring-[#1a5c37] focus:border-[#1a5c37] block w-full sm:text-sm border-gray-300 rounded-md" required>
+                            </div>
+                        </div>
+                        <div class="mt-6">
+                            <button type="submit" class="w-full bg-[#1a5c37] hover:bg-[#154a2a] text-white font-bold py-2 px-4 rounded-md">
+                                Valider le virement
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            // Gérer la soumission du formulaire de virement (simulation)
+            document.getElementById('transfer-form').addEventListener('submit', function(event) {
+                event.preventDefault();
+                showModal("Virement de " + document.getElementById('amount').value + " € effectué avec succès.");
+            });
+        }
+        
+        // Rendu de la page Coordonnées
+        function renderCoordonnees() {
+            const contentArea = document.getElementById('main-content-area');
+            contentArea.innerHTML = `
+                <div class="content-area">
+                    <h2 class="text-xl font-bold text-[#1a5c37] mb-4">Vos Coordonnées</h2>
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <div class="mb-4">
+                            <h3 class="text-lg font-semibold text-[#1a5c37]">Informations Personnelles</h3>
+                            <p><strong>Nom :</strong> ${bankData.user.name}</p>
+                            <p><strong>Adresse :</strong> ${bankData.user.address}</p>
+                            <p><strong>Téléphone :</strong> ${bankData.user.phone}</p>
+                            <p><strong>Email :</strong> ${bankData.user.email}</p>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-[#1a5c37]">Informations Bancaires</h3>
+                            <p><strong>IBAN :</strong> ${bankData.iban}</p>
+                            <p><strong>BIC :</strong> ${bankData.bic}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Rendu de la page Agence
+        function renderAgence() {
+            const contentArea = document.getElementById('main-content-area');
+            contentArea.innerHTML = `
+                <div class="content-area">
+                    <h2 class="text-xl font-bold text-[#1a5c37] mb-4">Votre Agence</h2>
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <p><strong>Nom de l'agence :</strong> ${bankData.agency.name}</p>
+                        <p><strong>Adresse :</strong> ${bankData.agency.address}</p>
+                        <p><strong>Téléphone :</strong> ${bankData.agency.phone}</p>
+                        <p><strong>Horaires :</strong> ${bankData.agency.openingHours}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Fonction pour afficher la modale
+        function showModal(message) {
+            document.getElementById('modal-text').textContent = message;
+            document.getElementById('message-modal').style.display = 'block';
+        }
+
+        // Fonction d'initialisation du tableau de bord
+        function initDashboard() {
+            // Mise à jour des infos de l'utilisateur
+            document.getElementById('user-name').textContent = bankData.user.name;
+            document.getElementById('last-connection-date').textContent = bankData.user.lastConnection;
+
+            // Ajout des écouteurs d'événements pour le menu latéral
+            document.getElementById('nav-synthese').addEventListener('click', () => {
+                renderDashboard();
+                setActiveNav('nav-synthese');
+                toggleSidebar(); // Fermer le menu sur mobile après un clic
+            });
+            document.getElementById('nav-comptes').addEventListener('click', () => {
+                renderComptes();
+                setActiveNav('nav-comptes');
+                toggleSidebar();
+            });
+            document.getElementById('nav-credits').addEventListener('click', () => {
+                renderCredits();
+                setActiveNav('nav-credits');
+                toggleSidebar();
+            });
+            document.getElementById('nav-epargne').addEventListener('click', () => {
+                renderEpargne();
+                setActiveNav('nav-epargne');
+                toggleSidebar();
+            });
+            document.getElementById('nav-virements').addEventListener('click', () => {
+                renderVirements();
+                setActiveNav('nav-virements');
+                toggleSidebar();
+            });
+
+            // Ajout des écouteurs d'événements pour l'en-tête
+            document.getElementById('header-coords').addEventListener('click', () => {
+                renderCoordonnees();
+            });
+            document.getElementById('header-agence').addEventListener('click', () => {
+                renderAgence();
+            });
+            
+            // Boutons d'action
+            document.getElementById('btn-logout').addEventListener('click', () => {
+                // Redirige vers la page de connexion
+                window.location.href = 'index.html'; 
+            });
+
+            document.getElementById('btn-sos').addEventListener('click', () => {
+                showModal("Contactez votre agence au 01 98 76 54 32 en cas d'urgence.");
+            });
+
+            // Fermeture de la modale
+            document.getElementById('close-modal').addEventListener('click', () => {
+                document.getElementById('message-modal').style.display = 'none';
+            });
+            window.addEventListener('click', (event) => {
+                if (event.target === document.getElementById('message-modal')) {
+                    document.getElementById('message-modal').style.display = 'none';
+                }
+            });
+
+            // Afficher la page par défaut
+            renderDashboard();
+            renderPartners();
+        }
+
+        // Fonction pour gérer le menu mobile
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.overlay');
+            sidebar.classList.toggle('open');
+            overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none';
+        }
+
+        function setActiveNav(id) {
+            const items = document.querySelectorAll('.sidebar-item');
+            items.forEach(item => {
+                item.classList.remove('active');
+            });
+            if (id) {
+                const activeItem = document.getElementById(id);
+                if (activeItem) {
+                    activeItem.classList.add('active');
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - Mon Espace Client</title>
+    <!-- Chargement de Tailwind CSS pour un style moderne et responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Importation d'une police professionnelle et moderne */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .main-header {
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        /* Ajustement de la navigation pour les appareils mobiles et de bureau */
+        .main-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+        }
+        @media (min-width: 768px) {
+            .main-nav {
+                justify-content: space-between;
+                flex-wrap: nowrap;
+            }
+        }
+        .login-container {
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            margin: 2rem 0;
+        }
+        .login-header-form {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .logo {
+            width: 60px;
+            height: 60px;
+        }
+        .login-container h1 {
+            color: #1a5c37;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+        .input-group label {
+            display: block;
+            color: #4a4a4a;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 1rem;
+            border: 1px solid #d1d1d1;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #1a5c37;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background-color: #1a5c37;
+            color: white;
+            font-weight: 700;
+            border-radius: 0.75rem;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-primary:hover {
+            background-color: #103c23;
+        }
+        .footer {
+            width: 100%;
+            padding: 1rem;
+            background-color: #f0f0f0;
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.875rem;
+        }
+        .footer-links a {
+            color: #4a4a4a;
+            margin: 0 0.5rem;
+        }
+        .login-options {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .login-option-btn {
+            padding: 0.75rem 1.5rem;
+            border: 1px solid #d1d1d1;
+            border-radius: 0.75rem;
+            background-color: #f9fafb;
+            color: #4a4a4a;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .login-option-btn:hover {
+            background-color: #e5e7eb;
+        }
+        .main-header .contact-btn {
+            display: none;
+        }
+        @media (min-width: 768px) {
+            .main-header .contact-btn {
+                display: inline-block;
+            }
+        }
+        /* Style pour la popup de sélection */
+        .popup {
+            display: none;
+            position: fixed;
+            z-index: 10;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .popup-content {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .popup-content h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+        .popup-content button {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d1d1;
+            background-color: #f9fafb;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .popup-content button:hover {
+            background-color: #e5e7eb;
+        }
+        .popup-close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .popup-close:hover,
+        .popup-close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        /* Style pour le message d'erreur */
+        .error-message {
+            color: red;
+            margin-top: 1rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body onload="initPage()">
+    <!-- En-tête principal -->
+    <header class="main-header">
+        <nav class="main-nav">
+            <div class="flex items-center space-x-4">
+                <img src="CA_credit_agricole_01_color_RVB.png" alt="Logo du Crédit Agricole" class="h-10">
+                <span class="font-bold text-lg text-[#1a5c37]">Ma Banque</span>
+            </div>
+            <div class="flex-grow flex justify-center md:flex-grow-0">
+                <ul class="flex space-x-6 items-center">
+                    <li><a href="#" class="text-gray-600 hover:text-[#1a5c37]">Particuliers</a></li>
+                    <li><a href="#" class="text-gray-600 hover:text-[#1a5c37]">Professionnels</a></li>
+                    <li><a href="#" class="text-gray-600 hover:text-[#1a5c37]">Agriculture</a></li>
+                    <li><a href="#" class="text-gray-600 hover:text-[#1a5c37]">Entreprises</a></li>
+                    <li><a href="#" class="text-gray-600 hover:text-[#1a5c37]">Associations</a></li>
+                </ul>
+            </div>
+            <button class="bg-[#1a5c37] text-white font-bold py-2 px-4 rounded-full hover:bg-[#103c23] contact-btn">Nous contacter</button>
+        </nav>
+    </header>
+
+    <!-- Section de connexion -->
+    <div class="login-container">
+        <div class="login-header-form">
+            <img src="CA_credit_agricole_01_color_RVB.png" alt="Logo du Crédit Agricole" class="logo">
+            <h1>Bienvenue</h1>
+        </div>
+        <form id="login-form">
+            <div class="input-group">
+                <label for="username">Identifiant</label>
+                <input type="text" id="username" placeholder="Entrez votre identifiant" required>
+            </div>
+            <div class="input-group">
+                <label for="password">Mot de passe</label>
+                <input type="password" id="password" placeholder="Entrez votre mot de passe" required>
+            </div>
+            <button type="submit" class="btn-primary">Connexion</button>
+            <p id="error-message" class="error-message"></p>
+        </form>
+        <div class="login-options">
+            <button class="login-option-btn">S'inscrire</button>
+            <button class="login-option-btn">Mot de passe oublié ?</button>
+        </div>
+    </div>
+
+    <!-- Pied de page -->
+    <footer class="footer">
+        <p>&copy; 2025 Crédit Agricole - Tous droits réservés.</p>
+        <div class="footer-links">
+            <a href="#">Mentions légales</a> |
+            <a href="#">Données personnelles</a> |
+            <a href="#">Sécurité</a>
+        </div>
+    </footer>
+    
+    <!-- Popup de sélection -->
+    <div id="selection-popup" class="popup">
+        <div class="popup-content">
+            <span class="popup-close" onclick="hideOptions()">&times;</span>
+            <h3 id="popup-title"></h3>
+            <div id="popup-content"></div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Gère la soumission du formulaire de connexion et la redirection.
+         */
+        document.getElementById('login-form').addEventListener('submit', function(event) {
+            event.preventDefault(); // Empêche l'envoi du formulaire par défaut
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorMessage = document.getElementById('error-message');
+
+            // Vérifie les identifiants
+            if (username === 'Dermac78963' && password === 'M986324P') {
+                // Si les identifiants sont corrects, redirige vers la page du tableau de bord
+                window.location.href = 'dashboard.html';
+            } else {
+                // Si les identifiants sont incorrects, affiche un message d'erreur
+                errorMessage.textContent = 'Identifiant ou mot de passe incorrect.';
+            }
+        });
+
+        function initPage() {
+            const navLinks = document.querySelectorAll('.main-nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', (event) => {
+                    const category = event.target.textContent;
+                    // showOptions(category);
+                });
+            });
+            // Pour l'instant, la redirection se fait via le bouton de connexion
+        }
+
+        /**
+         * Affiche une popup avec des options de sélection en fonction de la catégorie.
+         * @param {string} category La catégorie sélectionnée (e.g., 'Particuliers').
+         */
+        function showOptions(category) {
+            const popup = document.getElementById('selection-popup');
+            const popupTitle = document.getElementById('popup-title');
+            const popupContent = document.getElementById('popup-content');
+            let options = [];
+
+            // Détermination de la catégorie
+            switch(category) {
+                case 'Particuliers':
+                    options = ['Mon compte personnel', 'Mes produits d\'épargne', 'Mes crédits'];
+                    break;
+                case 'Professionnels':
+                    options = ['Comptes pro', 'Financement pro', 'Assurances pro'];
+                    break;
+                case 'Agriculture':
+                    options = ['Financement agricole', 'Assurances récoltes', 'Comptes Agri'];
+                    break;
+                case 'Entreprises':
+                    options = ['Comptes d\'entreprise', 'Solutions de paiement', 'Financement d\'investissement'];
+                    break;
+                case 'Associations':
+                    options = ['Comptes d\'association', 'Financement de projets', 'Services de gestion'];
+                    break;
+            }
+
+            // Met à jour le titre et le contenu de la popup
+            popupTitle.textContent = 'Sélectionnez votre profil : ' + category;
+            popupContent.innerHTML = options.map(option => `<button>${option}</button>`).join('');
+
+            // Affiche la popup
+            popup.style.display = 'flex'; // Utilise flex pour le centrage
+        }
+
+        /**
+         * Masque la popup de sélection.
+         */
+        function hideOptions() {
+            const popup = document.getElementById('selection-popup');
+            popup.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
